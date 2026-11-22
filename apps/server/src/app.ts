@@ -6,6 +6,7 @@ import chatCompletions from './routes/chat-completions.js';
 import messages from './routes/messages.js';
 import models from './routes/models.js';
 import health from './routes/health.js';
+import tasks from './routes/tasks.js';
 
 export function createApp() {
   const app = new Hono();
@@ -26,6 +27,8 @@ export function createApp() {
   app.use('/api/v1/*', authMiddleware);
   app.use('/chat/*', authMiddleware);
   app.use('/messages', authMiddleware);
+  app.use('/tasks', authMiddleware);
+  app.use('/tasks/*', authMiddleware);
 
   // OpenAI chat completions (supports base URLs with /v1, without /v1, and OpenRouter /api/v1)
   app.route('/v1/chat/completions', chatCompletions);
@@ -43,6 +46,11 @@ export function createApp() {
   app.route('/v1/models', models);
   app.route('/models', models);
   app.route('/api/v1/models', models);
+
+  // Task feed routes
+  app.route('/v1/tasks', tasks);
+  app.route('/tasks', tasks);
+  app.route('/api/v1/tasks', tasks);
 
   app.post('/v1/completions', async (c) => {
     const body = await c.req.json();

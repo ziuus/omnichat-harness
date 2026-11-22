@@ -1,4 +1,12 @@
-import type { FetchErrorInfo, FetchResult, HealthOverview, ModelInfo, ProviderStatus } from '../types.js';
+import type {
+  FetchErrorInfo,
+  FetchResult,
+  HealthOverview,
+  ModelInfo,
+  ProviderStatus,
+  TaskFeedItem,
+  TaskStatus,
+} from '../types.js';
 
 const DEFAULT_REQUEST_TIMEOUT_MS = 5_000;
 const UNKNOWN_STATUS: ProviderStatus = 'unknown';
@@ -29,6 +37,19 @@ export async function fetchModels(baseUrl: string, options: RequestOptions = {})
 
   try {
     return { ok: true, data: normalizeModels(result.data) };
+  } catch (error) {
+    return { ok: false, error: parseError(error) };
+  }
+}
+
+export async function fetchTasks(baseUrl: string, options: RequestOptions = {}): Promise<FetchResult<readonly TaskFeedItem[]>> {
+  const result = await requestJson(joinUrl(baseUrl, '/v1/tasks'), options);
+  if (!result.ok) {
+    return result;
+  }
+
+  try {
+    return { ok: true, data: normalizeTasks(result.data) };
   } catch (error) {
     return { ok: false, error: parseError(error) };
   }
@@ -83,6 +104,85 @@ export function normalizeModels(value: unknown): readonly ModelInfo[] {
       omniStatus: normalizeProviderStatus(getString(model['x-omni-status'])),
     };
   });
+}
+
+export function normalizeTasks(value: unknown): readonly TaskFeedItem[] {
+  let items: unknown[];
+  if (Array.isArray(value)) {
+    items = value;
+  } else if (value && typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+    if (Array.isArray(record.data)) {
+      items = record.data;
+    } else if (Array.isArray(record.tasks)) {
+      items = record.tasks;
+    } else {
+      throw new Error('Expected tasks response to be an array or contain data/tasks array');
+    }
+  } else {
+    throw new Error('Expected tasks response to be an array or object with data/tasks');
+  }
+
+  return items.map((raw) => {
+    const item = asRecord(raw);
+    const input =
+      item.input && typeof item.input === 'object' && !Array.isArray(item.input)
+        ? (item.input as Record<string, unknown>)
+        : null;
+
+    const id = getString(item.id) ?? 'unknown';
+    const model =
+      getString(item.model) ??
+      getString(item.modelId) ??
+      (input ? getString(input.modelId) : null) ??
+      'unknown';
+    const prompt =
+      getString(item.prompt) ??
+      getString(item.inputPrompt) ??
+      (input ? getString(input.prompt) : null) ??
+      '';
+    const status = normalizeTaskStatus(getString(item.status));
+    const durationMs = getNumber(item.durationMs) ?? getNumber(item.elapsedMs) ?? null;
+
+    let subtaskCount = 0;
+    if (typeof item.subtaskCount === 'number' && Number.isFinite(item.subtaskCount)) {
+      subtaskCount = Math.max(0, Math.floor(item.subtaskCount));
+    } else if (typeof item.subtasks === 'number' && Number.isFinite(item.subtasks)) {
+      subtaskCount = Math.max(0, Math.floor(item.subtasks));
+    } else if (Array.isArray(item.subtasks)) {
+      subtaskCount = item.subtasks.length;
+    }
+
+    const timestamp = getString(item.timestamp) ?? getString(item.createdAt) ?? null;
+
+    return {
+      id,
+      model,
+      prompt,
+      status,
+      durationMs,
+      subtaskCount,
+      timestamp,
+    };
+  });
+}
+
+export function normalizeTaskStatus(status: string | null): TaskStatus {
+  switch (status) {
+    case 'pending':
+    case 'planning':
+    case 'routing':
+    case 'running':
+    case 'awaiting-subtasks':
+    case 'evaluating':
+    case 'synthesizing':
+    case 'completed':
+    case 'failed':
+    case 'cancelled':
+      return status;
+    default:
+      return 'pending';
+  }
 }
 
 async function requestJson(url: string, options: RequestOptions): Promise<FetchResult<unknown>> {

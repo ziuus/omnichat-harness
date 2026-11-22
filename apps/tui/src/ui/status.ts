@@ -1,4 +1,4 @@
-import type { HealthOverview, ProviderStatus } from '../types.js';
+import type { HealthOverview, ProviderStatus, TaskStatus } from '../types.js';
 
 export interface StatusPresentation {
   readonly label: string;
@@ -43,6 +43,33 @@ export function serverStatusPresentation(status: HealthOverview['serverStatus'])
       return { label: 'degraded', icon: '▲', color: ANSI.yellow };
     case 'unavailable':
       return { label: 'unavailable', icon: '×', color: ANSI.red };
+  }
+}
+
+export function taskStatusPresentation(status: TaskStatus | string): StatusPresentation {
+  switch (status) {
+    case 'completed':
+      return { label: 'completed', icon: '✓', color: ANSI.green };
+    case 'running':
+      return { label: 'running', icon: '○', color: ANSI.cyan };
+    case 'planning':
+      return { label: 'planning', icon: '◇', color: ANSI.cyan };
+    case 'routing':
+      return { label: 'routing', icon: '⇄', color: ANSI.blue };
+    case 'awaiting-subtasks':
+      return { label: 'awaiting-subtasks', icon: '…', color: ANSI.yellow };
+    case 'evaluating':
+      return { label: 'evaluating', icon: '⚖', color: ANSI.magenta };
+    case 'synthesizing':
+      return { label: 'synthesizing', icon: '✦', color: ANSI.magenta };
+    case 'pending':
+      return { label: 'pending', icon: '·', color: ANSI.yellow };
+    case 'failed':
+      return { label: 'failed', icon: '✗', color: ANSI.red };
+    case 'cancelled':
+      return { label: 'cancelled', icon: '⊘', color: ANSI.gray };
+    default:
+      return { label: status || 'unknown', icon: '?', color: ANSI.gray };
   }
 }
 

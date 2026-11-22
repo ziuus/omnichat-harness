@@ -25,6 +25,28 @@ export interface ModelInfo {
   readonly omniStatus: ProviderStatus;
 }
 
+export type TaskStatus =
+  | 'pending'
+  | 'planning'
+  | 'routing'
+  | 'running'
+  | 'awaiting-subtasks'
+  | 'evaluating'
+  | 'synthesizing'
+  | 'completed'
+  | 'failed'
+  | 'cancelled';
+
+export interface TaskFeedItem {
+  readonly id: string;
+  readonly model: string;
+  readonly prompt: string;
+  readonly status: TaskStatus;
+  readonly durationMs: number | null;
+  readonly subtaskCount: number;
+  readonly timestamp: string | null;
+}
+
 export interface FetchErrorInfo {
   readonly kind: 'network' | 'http' | 'parse';
   readonly statusCode: number | null;

@@ -1,4 +1,4 @@
-import { fetchHealth, fetchModels } from './client/api.js';
+import { fetchHealth, fetchModels, fetchTasks } from './client/api.js';
 import { nextPanel, renderDashboard, type ActivePanel, type DashboardState } from './ui/render.js';
 
 const DEFAULT_SERVER_URL = 'http://localhost:3000';
@@ -38,6 +38,8 @@ class DashboardController {
       healthError: null,
       models: [],
       modelsError: null,
+      tasks: [],
+      tasksError: null,
     };
   }
 
@@ -59,21 +61,27 @@ class DashboardController {
     }
 
     this.refreshing = true;
-    const modelOptions = this.config.apiKey ? { apiKey: this.config.apiKey } : {};
-    const [healthResult, modelsResult] = await Promise.all([
-      fetchHealth(this.config.serverUrl),
-      fetchModels(this.config.serverUrl, modelOptions),
-    ]);
+    try {
+      const authOptions = this.config.apiKey ? { apiKey: this.config.apiKey } : {};
+      const [healthResult, modelsResult, tasksResult] = await Promise.all([
+        fetchHealth(this.config.serverUrl),
+        fetchModels(this.config.serverUrl, authOptions),
+        fetchTasks(this.config.serverUrl, authOptions),
+      ]);
 
-    this.state = {
-      ...this.state,
-      lastUpdated: new Date(),
-      health: healthResult.ok ? healthResult.data : this.state.health,
-      healthError: healthResult.ok ? null : healthResult.error,
-      models: modelsResult.ok ? modelsResult.data : this.state.models,
-      modelsError: modelsResult.ok ? null : modelsResult.error,
-    };
-    this.refreshing = false;
+      this.state = {
+        ...this.state,
+        lastUpdated: new Date(),
+        health: healthResult.ok ? healthResult.data : this.state.health,
+        healthError: healthResult.ok ? null : healthResult.error,
+        models: modelsResult.ok ? modelsResult.data : this.state.models,
+        modelsError: modelsResult.ok ? null : modelsResult.error,
+        tasks: tasksResult.ok ? tasksResult.data : this.state.tasks,
+        tasksError: tasksResult.ok ? null : tasksResult.error,
+      };
+    } finally {
+      this.refreshing = false;
+    }
     this.render();
   }
 
