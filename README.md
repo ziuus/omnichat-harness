@@ -20,6 +20,7 @@
   <a href="https://playwright.dev"><img src="https://img.shields.io/badge/Playwright-Stealth-2EAD33?style=flat-square&logo=playwright" alt="Playwright"/></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="License MIT"/></a>
   <img src="https://img.shields.io/badge/Tests-62%20Passing-brightgreen?style=flat-square" alt="Tests"/>
+  <a href="https://glama.ai/mcp/servers/ziuus/omnichat-harness"><img src="https://glama.ai/mcp/servers/ziuus/omnichat-harness/badges/score.svg" alt="ziuus/omnichat-harness MCP server"/></a>
 </p>
 
 > Building this in the open — if it saves you time, a star helps others find it.
